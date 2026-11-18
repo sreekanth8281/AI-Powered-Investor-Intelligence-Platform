@@ -4,7 +4,7 @@ from database.vector_store import search as vector_search
 from sklearn.metrics.pairwise import cosine_similarity
 
 
-def retrieve(query, top_k=5):
+def retrieve(query, top_k=5, company=None, year=None):
     """
     Embed the query and return the top-k chunks by cosine distance.
 
@@ -17,7 +17,9 @@ def retrieve(query, top_k=5):
     embedding_model = get_embedding_model()
     query_embedding = embedding_model.embed_query(query)
 
-    return vector_search(query_embedding, top_k=top_k)
+    return vector_search(
+        query_embedding, top_k=top_k, company=company, year=year
+    )
 
 
 def diagnose_chunks():
@@ -94,5 +96,3 @@ def diagnose_chunks():
 
 if __name__ == "__main__":
     diagnose_chunks()
-
-    

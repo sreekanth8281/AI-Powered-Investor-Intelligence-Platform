@@ -7,14 +7,18 @@ class BM25:
     STOP_WORDS = {
         "what", "was", "the", "a", "an",
         "is", "are", "in", "of", "to",
-        "for", "and", "or", "on", "with"
+        "for", "and", "or", "on", "with",
+        "were", "fiscal", "year", "years"
     }
-    def __init__(self, k1=1.5, b=0.75):
+    def __init__(self, k1=1.5, b=0.75, company=None, year=None):
         self.k1 = k1
         self.b = b
+        self.company = company
+        self.year = year
 
-        #Load chunks from PostgreSQL
-        self.rows = self.get_all_chunks()
+        #Load chunks from PostgreSQL (only this company/year if given,
+        #so IDF statistics describe the same documents we search)
+        self.rows = self.get_all_chunks(company, year)
         self.documents = [row[1] for row in self.rows]
 
         #calculate BM25 information once during initialization
@@ -111,16 +115,31 @@ class BM25:
         return score
 
     @staticmethod
-    def get_all_chunks():
+    def get_all_chunks(company=None, year=None):
+        conditions, params = [], []
+
+        if company:
+            conditions.append("LOWER(company) = LOWER(%s)")
+            params.append(company)
+        if year:
+            conditions.append("year = %s")
+            params.append(year)
+
+        where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+
         conn = get_connection()
 
         try:
             with conn.cursor() as cursor:
-                cursor.execute("""
+                cursor.execute(
+                    f"""
                     SELECT id, chunk
                     FROM document_chunks
+                    {where}
                     ORDER BY id;
-                    """)
+                    """,
+                    params
+                )
                 return cursor.fetchall()
 
         finally:
@@ -153,4 +172,3 @@ if __name__ == "__main__":
         print(f"Chunk ID: {chunk_id}") 
         print(f"BM25 Score: {score:.4f}") 
         print(f"Chunk Preview: {document[:500]}")
-

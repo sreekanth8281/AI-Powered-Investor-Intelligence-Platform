@@ -98,19 +98,31 @@ def insert(chunks, embeddings, company, year, source_file, metadata=None):
         conn.close()
 
 
-def search(query_embedding, top_k=5):
+def search(query_embedding, top_k=5, company=None, year=None):
     """
-    Retrieve the top-k chunks using cosine distance.
+    Retrieve the top-k chunks using cosine distance, optionally
+    restricted to one company and/or fiscal year.
 
     Lower distance means greater cosine similarity.
     """
+
+    conditions, filter_params = [], []
+
+    if company:
+        conditions.append("LOWER(company) = LOWER(%s)")
+        filter_params.append(company)
+    if year:
+        conditions.append("year = %s")
+        filter_params.append(year)
+
+    where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
 
     conn = get_connection()
 
     try:
         with conn.cursor() as cursor:
             cursor.execute(
-                """
+                f"""
                 SELECT
                     id,
                     chunk,
@@ -120,12 +132,33 @@ def search(query_embedding, top_k=5):
                     metadata,
                     embedding <=> %s::vector AS distance
                 FROM document_chunks
+                {where}
                 ORDER BY embedding <=> %s::vector
                 LIMIT %s
                 """,
-                (query_embedding, query_embedding, top_k)
+                (query_embedding, *filter_params, query_embedding, top_k)
             )
 
+            return cursor.fetchall()
+
+    finally:
+        conn.close()
+
+
+def get_available_documents():
+    """Return [(company, year), ...] for everything that has been ingested."""
+
+    conn = get_connection()
+
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT DISTINCT company, year
+                FROM document_chunks
+                ORDER BY company, year
+                """
+            )
             return cursor.fetchall()
 
     finally:
@@ -163,4 +196,3 @@ def get_chunk_by_ids(chunk_ids):
 
     finally:
         conn.close()
-

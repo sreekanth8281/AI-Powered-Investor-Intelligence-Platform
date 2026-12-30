@@ -27,7 +27,7 @@ OLLAMA_URL = os.getenv(
 
 MODEL = os.getenv(
     "OLLAMA_MODEL",
-    "llama3.2:3b"
+    "llama3.1:8b"
 )
 
 
@@ -273,8 +273,8 @@ def ask(
             detail="Ollama request timed out."
         )
 
-    except Exception:
-
+    except Exception as e:
+        print(f"LLM ERROR: {type(e).__name__}: {e}")
         raise HTTPException(
             status_code=502,
             detail="LLM call failed. Check application logs."

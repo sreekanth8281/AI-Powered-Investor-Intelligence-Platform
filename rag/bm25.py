@@ -146,17 +146,31 @@ class BM25:
             conn.close()
 
 
-    def search(self, query, top_k= 5):
+    
+    def search(self, query, top_k=5):
         res = []
 
         for row in self.rows:
-            chunk_id , document = row[0], row[1]
+            chunk_id, document = row[0], row[1]
             score = self.bm25_score(query, document)
 
             res.append((chunk_id, score, document))
 
         res.sort(key=lambda x: x[1], reverse=True)
+
+        # DEBUG: Check where chunk 344 ranks
+        target_id = 344
+
+        for rank, item in enumerate(res, start=1):
+            if item[0] == target_id:
+                print(f"\nChunk 344 BM25 rank: {rank}")
+                print(f"Chunk 344 BM25 score: {item[1]:.6f}")
+                break
+        else:
+            print("\nChunk 344 not found in BM25 index")
+
         return res[:top_k]
+
 
 
 if __name__ == "__main__":

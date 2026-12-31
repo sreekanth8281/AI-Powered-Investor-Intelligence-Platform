@@ -24,9 +24,9 @@ def retrieve(query, top_k=5, company=None, year=None):
 
 def diagnose_chunks():
     queries = [
-        "What was Microsoft's revenue in fiscal year 2024?",
-        "What was Microsoft's operating income in fiscal year 2024?",
-        "What were Microsoft's major business segments in fiscal year 2024?"
+        "What was Apple's revenue in 2024?",
+        "What were Apple's total net sales in fiscal year 2024?",
+        "Apple total net sales revenue 2024"
     ]
 
     embedding_model = get_embedding_model()
@@ -38,17 +38,18 @@ def diagnose_chunks():
                 """
                 SELECT id, chunk, embedding, company, year, source_file
                 FROM document_chunks
-                WHERE company ILIKE '%Microsoft%'
+                WHERE company ILIKE '%Apple%'
+                AND year = 2024
                 ORDER BY id;
                 """
             )
 
             rows = cursor.fetchall()
 
-        print(f"Microsoft chunks found: {len(rows)}")
+        print(f"Apple chunks found: {len(rows)}")
 
         if not rows:
-            print("No Microsoft chunks found. Check company metadata.")
+            print("No Apple chunks found. Check company metadata.")
             return
 
         for query in queries:
@@ -80,7 +81,7 @@ def diagnose_chunks():
 
             scored_chunks.sort(key=lambda item: item[1], reverse=True)
 
-            for rank, item in enumerate(scored_chunks[:5], start=1):
+            for rank, item in enumerate(scored_chunks[:10], start=1):
                 chunk_id, similarity, chunk_text, company, year, source_file = item
 
                 print(f"\nRank: {rank}")

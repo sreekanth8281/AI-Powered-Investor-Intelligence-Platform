@@ -5,7 +5,15 @@ from database.vector_store import get_chunk_by_ids
 
 def hybrid_search(query, bm25, top_k=5, candidates=20, company=None, year=None):
     vector_res = retrieve(query, top_k=candidates, company=company, year=year)
-    bm25_res = bm25.search(query, top_k=candidates)
+    target_id = 344
+
+    for rank, item in enumerate(vector_res, start=1):
+        if item[0] == target_id:
+            print(f"Chunk 344 VECTOR rank: {rank}")
+            break
+    else:
+        print("Chunk 344 not found in VECTOR top candidates")
+        bm25_res = bm25.search(query, top_k=candidates)
 
     scores = rrf(vector_res, bm25_res)
     ranked = sorted(scores.items(), key=lambda x: x[1], reverse=True)[:top_k]

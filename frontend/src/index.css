@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+:root { color-scheme: dark; }
+
+body {
+  margin: 0;
+  background: #0a0f1c;
+  color: #e2e8f0;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+.markdown { line-height: 1.7; overflow-wrap: anywhere; }
+.markdown > * + * { margin-top: 0.75rem; }
+.markdown h1, .markdown h2, .markdown h3, .markdown h4 { font-weight: 600; color: #f8fafc; }
+.markdown ul { list-style: disc; padding-left: 1.25rem; }
+.markdown ol { list-style: decimal; padding-left: 1.25rem; }
+.markdown strong { color: #f8fafc; }
+.markdown a { color: #38bdf8; text-decoration: underline; }
+.markdown code { background: #1e293b; border-radius: 4px; padding: 0.1rem 0.3rem; font-size: 0.875em; }
+.markdown pre { background: #111827; border-radius: 8px; padding: 0.75rem; overflow-x: auto; }
+.markdown table { display: block; overflow-x: auto; border-collapse: collapse; font-size: 0.875em; }
+.markdown th, .markdown td { border: 1px solid #334155; padding: 0.35rem 0.65rem; text-align: left; }
+.markdown th { background: #172033; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.rise { animation: rise 0.25s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

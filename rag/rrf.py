@@ -17,79 +17,90 @@ def rrf(vector_res, bm25_res, k=60):
 
     return scores
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
+
     query = "What was Microsoft's operating income in fiscal year 2024?"
-    vector_res = retrieve(query, top_k=5)
 
-    #BM25 search
-    bm25 = BM25()
-    bm25_res = bm25.search(query, top_k=5)
+    target_id = 2316
+    candidates = 250
 
-    #Combine the rankings
-    scores = rrf(vector_res, bm25_res)
-    print("\n--- VECTOR RESULTS ---")
-
-    for rank, res in enumerate(vector_res, start=1):
-        print(f"\nRank: {rank}")
-        print(f"Chunk ID: {res[0]}")
-        print(f"Text: {res[1][:500]}")
-
-
-    print("\n--- BM25 RESULTS ---")
-
-    for rank, result in enumerate(bm25_res, start=1): 
-        print(f"\nRank: {rank}") 
-        print(f"Result type: {type(result)}") 
-        print(f"Result value: {result}")
-
-
-
-    res =  sorted(
-        scores.items(),
-        key=lambda x: x[1], reverse= True
+    # Step 1: Vector search
+    vector_res = retrieve(
+        query,
+        top_k=candidates,
+        company="Microsoft",
+        year=2024
     )
 
-    print("\n--- RRF RANKINGS ---")
-    
-    for rank, (chunk_id, score) in enumerate(res, start=1):
-        print(
-            f"Rank: {rank} | "
-            f"Chunk ID: {chunk_id} | "
-            f"RRF Score: {score:.6f}"
-        )
+    # Step 2: BM25 search
+    bm25 = BM25(company="Microsoft", year=2024)
 
-    top_res = res[:5]
+    bm25_res = bm25.search(
+        query,
+        top_k=candidates
+    )
 
-    chunk_ids = [
-        chunk_id for chunk_id, score in top_res
-    ]
+    # Step 3: Combine rankings using RRF
+    scores = rrf(vector_res, bm25_res)
+
+    # Step 4: Sort RRF results
+    ranked_results = sorted(
+        scores.items(),
+        key=lambda x: x[1],
+        reverse=True
+    )
+
+    # Step 5: Check chunk 344
+    print("\n--- TARGET CHUNK DIAGNOSTICS ---")
+
+    vector_rank = next(
+        (i for i, res in enumerate(vector_res, start=1)
+         if res[0] == target_id),
+        None
+    )
+
+    bm25_rank = next(
+        (i for i, res in enumerate(bm25_res, start=1)
+         if res[0] == target_id),
+        None
+    )
+
+    rrf_rank = next(
+        (i for i, (chunk_id, score) in enumerate(ranked_results, start=1)
+         if chunk_id == target_id),
+        None
+    )
+
+    print("Vector rank:", vector_rank or "Not found")
+    print("BM25 rank:", bm25_rank or "Not found")
+    print("RRF rank:", rrf_rank or "Not found")
+
+    # Step 6: Display final top 5 chunks
+    print("\n--- FINAL RRF TOP 5 ---")
+
+    top_results = ranked_results[:10]
+
+    chunk_ids = [chunk_id for chunk_id, score in top_results]
 
     chunks = get_chunk_by_ids(chunk_ids)
 
-    chunks_by_id = {
-        row[0]: row 
-        for row in chunks
-    }
+    chunks_by_id = {row[0]: row for row in chunks}
 
-    for chunk_id, score in top_res:
+    for position, (chunk_id, score) in enumerate(top_results, start=1):
+
         row = chunks_by_id.get(chunk_id)
 
         if row is None:
             continue
 
-        print(query)
-        print("*"*80)
+        print("\n" + "=" * 80)
+        print("RRF Rank:", position)
         print("Chunk ID:", row[0])
-        print("RRF Score:", score)
+        print("RRF Score:", round(score, 6))
         print("Company:", row[2])
         print("Year:", row[3])
         print("Source:", row[4])
         print("Chunk Text:")
         print(row[1])
-        print("*" * 80)
-
-
-
-     
-    
-
+        print("=" * 80)

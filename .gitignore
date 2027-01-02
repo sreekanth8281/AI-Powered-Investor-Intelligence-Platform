@@ -27,3 +27,7 @@ data/markdown/
 Thumbs.db
 
 data/raw_pdfs/
+
+node_modules/
+dist/
+data/dashboard_cache.json
